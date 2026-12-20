@@ -1,9 +1,7 @@
+import { useDialog } from '@sharkord/plugin-sdk/client';
 import { Button, Group } from '@sharkord/ui';
 import { memo, useCallback } from 'react';
 import { CopyField } from './copy-field';
-
-const RESET_CONFIRMATION =
-  'Your streaming app stops working until you paste the new token, and a running stream ends. Reset it?';
 
 type TTokenFieldProps = {
   token: string;
@@ -13,9 +11,21 @@ type TTokenFieldProps = {
 
 export const TokenField = memo(
   ({ token, error, onReset }: TTokenFieldProps) => {
-    const handleReset = useCallback(() => {
-      if (confirm(RESET_CONFIRMATION)) onReset();
-    }, [onReset]);
+    const { confirm } = useDialog();
+
+    const handleReset = useCallback(async () => {
+      const confirmed = await confirm({
+        title: 'Reset your Bearer Token?',
+        message:
+          'Your streaming app stops working until you paste the new token, and a running stream ends.',
+        confirmLabel: 'Reset',
+        variant: 'danger'
+      });
+
+      if (confirmed) {
+        onReset();
+      }
+    }, [confirm, onReset]);
 
     return (
       <Group

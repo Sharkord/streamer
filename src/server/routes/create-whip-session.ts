@@ -4,6 +4,7 @@ import {
   findVoiceChannel,
   NOT_IN_VOICE_MESSAGE
 } from '../helpers/find-voice-channel';
+import { STREAM_PERMISSION } from '../helpers/permissions';
 import { getStreamBlock } from '../helpers/stream-blocks';
 import { startStream } from '../helpers/stream-sessions';
 import { parseOffer } from '../sdp/parse-offer';
@@ -52,12 +53,12 @@ const registerCreateWhipSessionRoute = (ctx: TContext) => {
         throw new HttpError(429, block);
       }
 
-      const canShare = await ctx.permissions.userCan(
-        userId,
-        Permission.SHARE_SCREEN
-      );
+      const [canShare, canStream] = await Promise.all([
+        ctx.permissions.userCan(userId, Permission.SHARE_SCREEN),
+        ctx.permissions.has(userId, STREAM_PERMISSION)
+      ]);
 
-      if (!canShare) {
+      if (!canShare || !canStream) {
         throw new HttpError(403, "You don't have permission to stream.");
       }
 

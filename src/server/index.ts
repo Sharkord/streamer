@@ -2,6 +2,7 @@ import type { UnloadPluginContext } from '@sharkord/plugin-sdk';
 import { registerGetStreamStateAction } from './actions/get-stream-state';
 import { registerGetStreamTokenAction } from './actions/get-stream-token';
 import { registerResetStreamTokenAction } from './actions/reset-stream-token';
+import { registerPermissions } from './helpers/permissions';
 import { registerStreamEvents } from './helpers/register-stream-events';
 import { registerSettings } from './helpers/settings';
 import { closeAllStreams } from './helpers/stream-sessions';
@@ -11,6 +12,7 @@ import type { TContext } from './types';
 
 const onLoad = async (ctx: TContext) => {
   await registerSettings(ctx);
+  registerPermissions(ctx);
 
   registerCreateWhipSessionRoute(ctx);
   registerDeleteWhipSessionRoute(ctx);

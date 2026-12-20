@@ -4,9 +4,17 @@ import type { TContext } from '../types';
 const tokenKey = (token: string) => `token:${token}`;
 const userKey = (userId: number) => `user:${userId}`;
 
-const createToken = async (ctx: TContext, userId: number) => {
+const generateToken = () => {
   const bytes = randomBytes(24);
-  const token = bytes.toString('base64url');
+
+  return bytes.toString('base64url');
+};
+
+// the key's own entry goes first: a crash before the user's entry leaves an
+// orphan that getUserIdByStreamToken never accepts, instead of a user holding
+// a key that cannot stream
+const createToken = async (ctx: TContext, userId: number) => {
+  const token = generateToken();
 
   await ctx.storage.set(tokenKey(token), userId);
   await ctx.storage.set(userKey(userId), token);
@@ -14,28 +22,30 @@ const createToken = async (ctx: TContext, userId: number) => {
   return token;
 };
 
-// the settings screen can ask twice at once on first open, and two creations
-// would leave the user looking at a key that is not the stored one
-const pendingCreations = new Map<number, Promise<string>>();
-
 /** the user's stream key, created the first time they ask for it */
 const getStreamToken = async (ctx: TContext, userId: number) => {
   const current = await ctx.storage.get<string>(userKey(userId));
 
   if (current) return current;
 
-  let pending = pendingCreations.get(userId);
+  const candidate = generateToken();
 
-  if (!pending) {
-    pending = createToken(ctx, userId);
-    pendingCreations.set(userId, pending);
-  }
+  await ctx.storage.set(tokenKey(candidate), userId);
 
-  try {
-    return await pending;
-  } finally {
-    pendingCreations.delete(userId);
-  }
+  // the settings screen can ask twice at once on first open, and only one of
+  // the two keys may become the user's
+  const stored = await ctx.storage.update<string>(
+    userKey(userId),
+    (existing) => existing ?? candidate
+  );
+
+  if (stored === candidate) return candidate;
+
+  await ctx.storage.delete(tokenKey(candidate));
+
+  if (!stored) throw new Error('The stream key was not stored');
+
+  return stored;
 };
 
 /** replaces the user's stream key, so the old one stops working at once */

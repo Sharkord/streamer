@@ -1,3 +1,4 @@
+import { useToast } from '@sharkord/plugin-sdk/client';
 import { useCallback, useEffect, useState } from 'react';
 import { callAction } from '../../../helpers/call-action';
 
@@ -5,6 +6,7 @@ import { callAction } from '../../../helpers/call-action';
 export const useStreamToken = () => {
   const [token, setToken] = useState('');
   const [error, setError] = useState<string>();
+  const toast = useToast();
 
   useEffect(() => {
     const load = async () => {
@@ -28,10 +30,11 @@ export const useStreamToken = () => {
 
       setToken(next);
       setError(undefined);
+      toast.success('Token reset. Paste the new one into your streaming app.');
     } catch {
-      setError('Your stream key could not be reset. Try again.');
+      toast.error('Your stream key could not be reset. Try again.');
     }
-  }, []);
+  }, [toast]);
 
   return { token, error, reset };
 };

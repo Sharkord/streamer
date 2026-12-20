@@ -36,4 +36,6 @@ same settings section says why a stream started, ended or failed.
   minute.
 
 Streaming needs the Share Screen permission, both server-wide and in the voice
-channel.
+channel, and the plugin's **Stream from streaming software** permission (everyone
+by default, under Server Settings → Plugins → Permissions). Take it away to allow
+screen sharing in the browser but not from streaming apps.

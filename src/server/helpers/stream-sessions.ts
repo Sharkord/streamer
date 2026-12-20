@@ -91,6 +91,14 @@ const stopStream = (
     !!options.error
   );
   ctx.logger.log(`Stream of user ${userId} stopped`);
+
+  // the streamer is usually looking at their streaming app, which only shows
+  // a generic error, not at the stream log
+  if (options.error) {
+    ctx.notifications
+      .send(userId, { title: 'Your stream ended', body: options.error })
+      .catch((error) => ctx.logger.error(error));
+  }
 };
 
 /** stops whatever plays in the channel or was ingested through it */
